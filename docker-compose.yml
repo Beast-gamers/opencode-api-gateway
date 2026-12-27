@@ -1,0 +1,42 @@
+services:
+  opencode-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: opencode-api-gateway:local
+    container_name: opencode-api-gateway
+    environment:
+      PORT: ${PORT:-3000}
+      HOST: ${HOST:-0.0.0.0}
+      API_KEY: ${API_KEY:?Set API_KEY in .env}
+      REQUIRE_API_KEY: ${REQUIRE_API_KEY:-true}
+      # When using host network mode (default below), localhost reaches the host OpenCode service.
+      # Example: http://127.0.0.1:49374
+      OPENCODE_URL: ${OPENCODE_URL:-http://127.0.0.1:4096}
+      OPENCODE_USERNAME: ${OPENCODE_USERNAME:-opencode}
+      OPENCODE_PASSWORD: ${OPENCODE_PASSWORD:-}
+      OPENCODE_DIRECTORY: ${OPENCODE_DIRECTORY:-}
+      REQUEST_TIMEOUT_MS: ${REQUEST_TIMEOUT_MS:-120000}
+      MAX_MESSAGE_LENGTH: ${MAX_MESSAGE_LENGTH:-32000}
+      BODY_LIMIT: ${BODY_LIMIT:-64kb}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-60}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      SESSION_STORE_PATH: /app/data/sessions.json
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    volumes:
+      - opencode-api-data:/app/data
+    # Host networking makes the container share the host network namespace.
+    # This is the most reliable way to reach an OpenCode service bound to 127.0.0.1 on Linux.
+    # If you prefer bridge networking, comment out `network_mode` and use the `ports` + `extra_hosts`
+    # block shown below instead, and set OPENCODE_URL to http://host.docker.internal:<port>.
+    network_mode: host
+    # ports:
+    #   - "${PORT:-3000}:3000"
+    # extra_hosts:
+    #   - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    init: true
+
+volumes:
+  opencode-api-data:
